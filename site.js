@@ -1,5 +1,3 @@
-console.log('%cwhy are you here bru stop trying to look at my shit', 'color: #000; font-size: 14px; font-weight: bold; font-family: monospace;');
-
 (function () {
   const Geo = window.Geo;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +50,7 @@ console.log('%cwhy are you here bru stop trying to look at my shit', 'color: #00
     }
     requestAnimationFrame(stepCursor);
 
-    document.querySelectorAll('a:not(.inline-link):not(.brand), .social-link').forEach((el) => {
+    document.querySelectorAll('a.nav-link').forEach((el) => {
       el.addEventListener('mouseenter', () => {
         if (!target) {
           const rect = el.getBoundingClientRect();

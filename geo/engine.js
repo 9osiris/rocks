@@ -140,8 +140,9 @@
     let data = null;
     try { data = JSON.parse(sessionStorage.getItem('osi_tr') || 'null'); sessionStorage.removeItem('osi_tr'); } catch (e) { data = null; }
     if (!data || Date.now() - data.t > 4000 || reduced) return false;
-    const ox = data.x, oyy = data.y + oy;
-    const c = Math.cos(-0.5), s = Math.sin(-0.5), k = 0.4;
+    const ox = w * 0.5 + (data.x - w * 0.5) * 0.35;
+    const oyy = h * 0.5 + (data.y - h * 0.5) * 0.35 + oy;
+    const c = Math.cos(-0.14), s = Math.sin(-0.14), k = 0.82;
     for (const v of mesh.verts) {
       const dx = v.x - ox, dy = v.y - oyy;
       v.x = ox + (dx * c - dy * s) * k;
@@ -159,14 +160,16 @@
       apply(m, hh, e) {
         if (!trans || trans.mode !== 'out') return;
         const p = Math.min(1, trans.t / trans.dur);
-        const k = 20 * p * p + 2;
-        const sw = 0.9 * p;
+        const k = 9 * p * p + 1.2;
+        const sw = 0.35 * p;
+        const tx = w * 0.5 + (trans.x - w * 0.5) * 0.35;
+        const ty = h * 0.5 + (trans.y - h * 0.5) * 0.35 + oy;
         const verts = m.verts;
         for (let i = 0; i < verts.length; i++) {
           const v = verts[i];
-          const dx = trans.x - v.x, dy = trans.y + oy - v.y;
-          v.ax += dx * k + -dy * sw * 6;
-          v.ay += dy * k + dx * sw * 6;
+          const dx = tx - v.x, dy = ty - v.y;
+          v.ax += dx * k + -dy * sw * 4;
+          v.ay += dy * k + dx * sw * 4;
         }
       }
     };

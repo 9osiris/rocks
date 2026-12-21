@@ -44,19 +44,13 @@ body {
 
 .shell {
   position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: 0 var(--pad) 64px;
   color: var(--ink);
   animation: page-in 0.55s var(--ease) both;
-}
-
-@supports (mix-blend-mode: difference) {
-  .shell {
-    color: #ffffff;
-    mix-blend-mode: difference;
-  }
 }
 
 @keyframes page-in {
@@ -72,8 +66,24 @@ html.leaving .shell {
 a { color: inherit; text-decoration: none; }
 
 :focus-visible {
-  outline: 1px solid currentColor;
+  outline: 1px solid var(--ink);
   outline-offset: 4px;
+}
+
+/* crisp paper knockout behind glyph strokes so pitch-black background lines
+   never muddy letterforms while staying 100% #000000 everywhere else */
+.brand,
+.nav-link,
+.bio,
+.stack,
+.section-title,
+.chip-group,
+.social-link .k,
+.social-link .v,
+.copy-badge,
+.footer {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5.5px #ffffff;
 }
 
 /* header */
@@ -97,11 +107,15 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.84rem;
   font-weight: 500;
   letter-spacing: 0.01em;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.25s var(--ease);
+  padding: 5px 10px;
+  margin: -5px -10px;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s var(--ease);
 }
 
-.nav-link:hover { border-bottom-color: currentColor; }
+.nav-link:hover { text-decoration-color: var(--ink); }
 
 /* name that rewrites itself on hover */
 
@@ -147,10 +161,13 @@ a { color: inherit; text-decoration: none; }
   word-spacing: 0.09em;
   line-height: 1.04;
   margin-bottom: 34px;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px #ffffff;
 }
 
 .bio {
   font-size: 1rem;
+  font-weight: 450;
   line-height: 1.72;
   max-width: 34rem;
   margin-bottom: 18px;
@@ -163,11 +180,12 @@ a { color: inherit; text-decoration: none; }
 .about-close { margin-top: 40px; }
 
 .inline-link {
-  border-bottom: 1px solid currentColor;
-  padding-bottom: 1px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-.inline-link:hover { border-bottom-width: 2px; }
+.inline-link:hover { text-decoration-thickness: 2px; }
 
 .stack {
   font-family: var(--sans);
@@ -217,20 +235,20 @@ a { color: inherit; text-decoration: none; }
   flex-direction: column;
   width: 100%;
   max-width: 440px;
-  border-top: 1px solid currentColor;
+  border-top: 1px solid var(--ink);
 }
 
-.socials li { border-bottom: 1px solid currentColor; }
+.socials li { border-bottom: 1px solid var(--ink); }
 
 .social-link {
   display: flex;
   align-items: baseline;
   width: 100%;
   gap: 18px;
-  padding: 13px 0;
+  padding: 14px 4px;
   background: none;
   border: 0;
-  color: inherit;
+  color: var(--ink);
   font: inherit;
   text-align: left;
   font-size: 0.92rem;
@@ -248,11 +266,14 @@ a { color: inherit; text-decoration: none; }
 
 .social-link .v {
   font-weight: 500;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.25s var(--ease);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s var(--ease);
 }
 
-.social-link:hover .v { border-bottom-color: currentColor; }
+.social-link:hover .v { text-decoration-color: var(--ink); }
 
 .copy-badge {
   margin-left: auto;
@@ -260,12 +281,15 @@ a { color: inherit; text-decoration: none; }
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s var(--ease);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.2s var(--ease);
 }
 
 .social-link:hover .copy-badge,
-.copy-badge.copied { border-bottom-color: currentColor; }
+.copy-badge.copied { text-decoration-color: var(--ink); }
 
 .footer {
   font-family: var(--sans);
@@ -280,7 +304,7 @@ a { color: inherit; text-decoration: none; }
 
 [data-react] {
   --react: 0;
-  transition: letter-spacing 0.9s var(--ease), font-weight 0.9s var(--ease), transform 0.9s var(--ease), -webkit-text-stroke-width 0.9s var(--ease);
+  transition: letter-spacing 0.9s var(--ease), font-weight 0.9s var(--ease), transform 0.9s var(--ease);
 }
 
 [data-react="line"] {
@@ -290,8 +314,6 @@ a { color: inherit; text-decoration: none; }
 
 [data-react="block"] {
   transform: translate3d(calc(var(--react) * 0.6px), calc(var(--react) * -0.5px), 0);
-  -webkit-text-stroke-width: calc(var(--react) * 0.16px);
-  -webkit-text-stroke-color: currentColor;
 }
 
 .hero-title[data-react="line"] { --fw: 500; --ls: -0.035em; }
@@ -299,8 +321,7 @@ a { color: inherit; text-decoration: none; }
 .nav-link[data-react="line"] { --fw: 500; --ls: 0.01em; }
 .section-title[data-react="line"] { --fw: 700; --ls: 0.045em; }
 
-/* cursor: solid black dot with a faint 1px white rim (invisible on #ffffff,
-   crisp against #2D3745 dark sand) */
+/* cursor: solid black dot */
 
 @media (hover: hover) and (pointer: fine) {
   .cursor-dot {
@@ -311,7 +332,7 @@ a { color: inherit; text-decoration: none; }
     height: 10px;
     background: #000000;
     border: 1px solid transparent;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
     border-radius: 50%;
     pointer-events: none;
     z-index: 99999;
@@ -322,7 +343,7 @@ a { color: inherit; text-decoration: none; }
 
   .cursor-dot.on-box {
     background: transparent;
-    border-color: rgba(0, 0, 0, 0.72);
+    border-color: #000000;
     box-shadow: none;
   }
 }
@@ -334,7 +355,7 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) {
   .shell { padding-bottom: 56px; }
   .site-header { padding-top: 22px; }
-  .social-link { padding: 15px 0; }
+  .social-link { padding: 15px 4px; }
   .column { padding-top: 48px; }
 }
 
