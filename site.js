@@ -52,7 +52,7 @@ console.log('%cwhy are you here bru stop trying to look at my shit', 'color: #00
     }
     requestAnimationFrame(stepCursor);
 
-    document.querySelectorAll('a:not(.inline-link):not(.brand), .social-link, .floating-audio-player, .audio-btn, .audio-vol-btn').forEach((el) => {
+    document.querySelectorAll('a:not(.inline-link):not(.brand), .social-link').forEach((el) => {
       el.addEventListener('mouseenter', () => {
         if (!target) {
           const rect = el.getBoundingClientRect();
