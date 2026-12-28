@@ -161,8 +161,12 @@
 
   /* ---------- text that quietly notices dense geometry ---------- */
 
-  const reactive = Array.from(document.querySelectorAll('[data-react]')).map((el) => ({ el, v: 0, shown: 0 }));
-  if (!reduced && reactive.length) {
+  let reactive = [];
+  function collectReactive() {
+    reactive = Array.from(document.querySelectorAll('[data-react]')).map((el) => ({ el, v: 0, shown: 0 }));
+  }
+  collectReactive();
+  if (!reduced) {
     setInterval(() => {
       if (document.hidden) return;
       const vh = window.innerHeight;
@@ -183,8 +187,9 @@
 
   /* ---------- keep the lines calm behind text ---------- */
 
-  const quietEls = Array.from(document.querySelectorAll('[data-quiet]'));
+  let quietEls = [];
   let quietQueued = false;
+  let ro = null;
   function updateQuiet() {
     quietQueued = false;
     const rects = [];
@@ -200,17 +205,123 @@
     quietQueued = true;
     requestAnimationFrame(updateQuiet);
   }
-  updateQuiet();
+  function collectQuiet() {
+    quietEls = Array.from(document.querySelectorAll('[data-quiet]'));
+    if ('ResizeObserver' in window) {
+      if (ro) ro.disconnect();
+      ro = new ResizeObserver(queueQuiet);
+      quietEls.forEach((el) => ro.observe(el));
+    }
+    updateQuiet();
+  }
+  collectQuiet();
   window.addEventListener('resize', queueQuiet, { passive: true });
   window.addEventListener('scroll', queueQuiet, { passive: true });
   window.addEventListener('load', queueQuiet);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueQuiet);
-  if ('ResizeObserver' in window) {
-    const ro = new ResizeObserver(queueQuiet);
-    quietEls.forEach((el) => ro.observe(el));
+
+  /* ---------- discord handle copy ---------- */
+
+  let copyResetTimer = null;
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest && e.target.closest('#discord-card');
+    if (!card) return;
+    const handle = '@osirisplus';
+    let done;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      done = navigator.clipboard.writeText(handle);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = handle;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done = Promise.resolve();
+    }
+    done.then(() => {
+      const badge = card.querySelector('#discord-copy-badge');
+      const label = card.querySelector('#discord-copy-text');
+      if (!badge || !label) return;
+      badge.classList.add('copied');
+      label.textContent = 'copied!';
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        badge.classList.remove('copied');
+        label.textContent = 'copy';
+      }, 1800);
+    }).catch(() => {});
+  });
+
+  /* ---------- seamless page swaps: the canvas never reloads, only the text changes ---------- */
+
+  const pageCache = new Map();
+  function fetchPage(path) {
+    if (!pageCache.has(path)) {
+      const p = fetch(path, { credentials: 'same-origin' })
+        .then((r) => { if (!r.ok) throw new Error('bad status'); return r.text(); })
+        .then((t) => new DOMParser().parseFromString(t, 'text/html'));
+      p.catch(() => pageCache.delete(path));
+      pageCache.set(path, p);
+    }
+    return pageCache.get(path);
   }
 
-  /* ---------- page transition: the mesh collapses toward the click, then the next page unfolds from it ---------- */
+  function otherPath() { return location.pathname.replace(/\/+$/, '') === '/about' ? '/' : '/about'; }
+  const warmOther = () => { fetchPage(otherPath()).catch(() => {}); };
+  if ('requestIdleCallback' in window) requestIdleCallback(warmOther, { timeout: 1500 }); else setTimeout(warmOther, 600);
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let navigating = false;
+
+  async function swapTo(url, push, x, y) {
+    if (navigating) return;
+    navigating = true;
+    let doc;
+    try {
+      doc = await fetchPage(url.pathname);
+    } catch (err) {
+      navigating = false;
+      location.href = url.href;
+      return;
+    }
+    const shell = document.getElementById('shell');
+    const col = shell.querySelector('.column');
+    const nav = shell.querySelector('.nav-link');
+    const newShell = doc.getElementById('shell');
+    const newCol = doc.querySelector('.column');
+    const newNav = doc.querySelector('.nav-link');
+    if (!newShell || !newCol || !newNav) { navigating = false; location.href = url.href; return; }
+
+    if (!reduced) {
+      Geo.Engine.pulse(x, y);
+      col.classList.add('swap-out');
+      nav.classList.add('swap-out');
+      await wait(240);
+    }
+
+    col.innerHTML = newCol.innerHTML;
+    shell.className = newShell.className;
+    nav.textContent = newNav.textContent;
+    nav.setAttribute('href', newNav.getAttribute('href'));
+    document.title = doc.title;
+    const d1 = document.querySelector('meta[name="description"]'), d2 = doc.querySelector('meta[name="description"]');
+    if (d1 && d2) d1.setAttribute('content', d2.getAttribute('content'));
+    const c1 = document.querySelector('link[rel="canonical"]'), c2 = doc.querySelector('link[rel="canonical"]');
+    if (c1 && c2) c1.setAttribute('href', c2.getAttribute('href'));
+    if (push) history.pushState({}, '', url.pathname);
+    window.scrollTo(0, 0);
+
+    col.querySelectorAll('.name').forEach(setupName);
+    collectReactive();
+    collectQuiet();
+    warmOther();
+
+    void col.offsetWidth;
+    col.classList.remove('swap-out');
+    nav.classList.remove('swap-out');
+    navigating = false;
+  }
 
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -219,17 +330,15 @@
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;
     if (url.pathname === location.pathname) { if (url.hash) return; e.preventDefault(); return; }
-    if (reduced) return;
+    if (!window.fetch || !window.history || !history.pushState) return;
+    e.preventDefault();
     let x = e.clientX, y = e.clientY;
     if (!x && !y) { const r = a.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    if (!Geo.Engine.transitionOut(x, y, 430)) return;
-    e.preventDefault();
-    document.documentElement.classList.add('leaving');
-    setTimeout(() => { location.href = url.href; }, 440);
+    swapTo(url, true, x, y);
   });
 
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) document.documentElement.classList.remove('leaving');
+  window.addEventListener('popstate', () => {
+    swapTo(new URL(location.href), false, window.innerWidth / 2, window.innerHeight / 2);
   });
 
   /* ---------- fibre keyboard easter egg ---------- */

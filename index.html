@@ -52,8 +52,8 @@
 
   <main class="shell" id="shell">
     <header class="site-header">
-      <a class="brand name" href="/" data-react="line">osiris</a>
-      <a class="nav-link" href="/about" data-react="line">about</a>
+      <a class="brand name" href="/" data-react="line" data-quiet>88</a>
+      <a class="nav-link" href="/about" data-react="line" data-quiet>about</a>
     </header>
 
     <div class="column">
@@ -113,46 +113,5 @@
   <script src="geo/render.js"></script>
   <script src="geo/engine.js"></script>
   <script src="site.js"></script>
-  <script>
-    const discordCard = document.getElementById('discord-card');
-    const discordCopyBadge = document.getElementById('discord-copy-badge');
-    const discordCopyText = document.getElementById('discord-copy-text');
-    let copyResetTimer = null;
-
-    discordCard.addEventListener('click', () => {
-      const handle = '@osirisplus';
-      let done;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        done = navigator.clipboard.writeText(handle);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = handle;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        done = Promise.resolve();
-      }
-
-      done.then(() => {
-        discordCopyBadge.classList.add('copied');
-        discordCopyText.textContent = 'copied!';
-
-        clearTimeout(copyResetTimer);
-        copyResetTimer = setTimeout(() => {
-          discordCopyBadge.classList.remove('copied');
-          discordCopyText.textContent = 'copy';
-        }, 1800);
-      }).catch(() => {});
-    });
-
-    discordCard.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.stopPropagation();
-        e.preventDefault();
-        discordCard.click();
-      }
-    });
-  </script>
 </body>
 </html>

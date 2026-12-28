@@ -29,6 +29,7 @@
   let sandTimer = 0;
   let resizeTimer = 0;
   let evQueue = 0;
+  let seeded = false;
 
   function storeSeed() {
     try {
@@ -135,7 +136,8 @@
     for (const k in mesh.counters) mesh.counters[k] = 0;
     mesh.onEvent = emitTopo;
     facets = new Geo.Facets(mesh, rng, coarse, L);
-    signals = new Geo.Signals(mesh, rng, coarse, L);
+    signals = new Geo.Signals(mesh, rng, coarse, L, facets);
+    seeded = false;
     scan = null;
     scanClock = 3.5 + rng() * 3;
     if (!reduced) spawnFocus();
@@ -261,7 +263,7 @@
     Geo.Physics.advance(mesh, dt, env);
     evolver.update(dt, env);
 
-    const layerEnv = { w, h, oy, quiet: Engine.quiet, dens: densAt, cursor };
+    const layerEnv = { w, h, oy, quiet: Engine.quiet, dens: densAt, cursor, facets };
     facets.update(dt, layerEnv);
     if (!reduced) {
       signals.update(dt, layerEnv);
@@ -377,7 +379,14 @@
 
   Engine.onTopo = function (fn) { Engine.listeners.push(fn); };
 
-  Engine.setQuiet = function (rects) { Engine.quiet = rects; if (reduced && ready) renderStatic(); };
+  Engine.setQuiet = function (rects) {
+    Engine.quiet = rects;
+    if (ready && !reduced && !seeded && rects && rects.length) {
+      seeded = true;
+      signals.seedInitial({ w, h, oy, quiet: Engine.quiet, dens: densAt, cursor, facets });
+    }
+    if (reduced && ready) renderStatic();
+  };
 
   Engine.densityAt = function (x, y) { return densAt(x, y + oy); };
 
@@ -431,6 +440,13 @@
   };
 
   function pushEvent(type, x, y) { for (let i = 0; i < Engine.listeners.length; i++) Engine.listeners[i](type, x, y); }
+
+  Engine.pulse = function (x, y) {
+    if (reduced || !ready) return;
+    cursor.ripple(x, y + oy, 0.6);
+    signals.burst(x, y + oy, 6);
+    if (!scan) scanClock = 0;
+  };
 
   Engine.transitionOut = function (x, y, ms) {
     if (reduced || !ready) return false;
