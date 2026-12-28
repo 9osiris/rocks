@@ -2,9 +2,9 @@
 
 my portfolio. live at [osiris.rocks](https://osiris.rocks)
 
-## ✦ A New Chapter — Introducing Fi-Q
+## update
 
-As of December 2027, Layered Innovation has been formally disbanded, and its model portfolio has been sold. In its place, I am proud to introduce **Fi-Q** — my own independent model line, encompassing both decision models and language models, designed and developed under my direction.
+layered innovation disbanded in december 2027 and sold its models. i use my own models now, the line is called Fi-Q. decision models and language models.
 
 
 
