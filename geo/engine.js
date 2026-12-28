@@ -448,6 +448,24 @@
     if (!scan) scanClock = 0;
   };
 
+  Engine.glide = function (dir, x, y) {
+    if (reduced || !ready || !mesh) return;
+    const d = dir || 1;
+    const verts = mesh.verts;
+    const wx = x || w * 0.5;
+    const wy = (y || h * 0.5) + oy;
+    const denom = Math.max(1, w * h * 0.34);
+    for (let i = 0; i < verts.length; i++) {
+      const v = verts[i];
+      const dx = v.x - wx, dy = v.y - wy;
+      const fall = 1 / (1 + (dx * dx + dy * dy) / denom);
+      v.vx += (-d * 13) * (0.35 + 0.65 * fall);
+      v.vy += (-d * 21) * (0.4 + 0.6 * fall);
+    }
+    cursor.ripple(wx, wy, 0.32);
+    signals.burst(wx, wy, 4);
+  };
+
   Engine.transitionOut = function (x, y, ms) {
     if (reduced || !ready) return false;
     trans = { mode: 'out', t: 0, dur: (ms || 420) / 1000, x, y };

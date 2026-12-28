@@ -56,7 +56,7 @@
       <a class="nav-link" href="/about" data-react="line" data-quiet>about</a>
     </header>
 
-    <div class="column">
+    <div class="column" data-view="home">
       <h1 class="hero-title" data-react="line" data-quiet>hello, im <span class="name">osiris</span>.</h1>
 
       <p class="bio" data-react="block" data-quiet>
@@ -100,6 +100,55 @@
         <span>&copy; 2026 osiris88</span>
       </footer>
     </div>
+
+    <template id="tpl-about">
+      <div class="column about-column" data-view="about">
+        <h1 class="hero-title about-title" data-react="line" data-quiet>about me.</h1>
+
+        <p class="bio" data-react="block" data-quiet>
+          im osiris, a 15 year old self taught developer with five years of programming experience and three years focused on software engineering and web architecture. i started out writing automation tools and small utilities before focusing on the systems layer around ai: long term memory, targeted retrieval, and verification pipelines that catch errors before an agent returns an answer.
+        </p>
+
+        <p class="bio" data-react="block" data-quiet>
+          in december 2025 i founded layered innovation to build fibre intelligence, a custom ai model line and reasoning engine designed from the ground up for algorithmic problem solving, logic optimization, and multistep synthesis. building fibre shaped how i approach retrieval architecture, runtime performance, and agent orchestration.
+        </p>
+
+        <h2 class="section-title" data-react="line" data-quiet>what i work on</h2>
+
+        <p class="bio" data-react="block" data-quiet>
+          a large part of my work is information retrieval: rag pipelines, hybrid lexical and vector search, and custom embedding indexing. reliable grounding and accurate source attribution determine whether an ai system is actually dependable in production.
+        </p>
+
+        <p class="bio" data-react="block" data-quiet>
+          the other half is agent orchestration: structured planning, tool execution, reflection loops, and multiagent verification. i focus on persistent memory, contextual retrieval, adversarial validation, and calibrated uncertainty so systems know when to verify or abstain.
+        </p>
+
+        <p class="bio" data-react="block" data-quiet>
+          outside of language systems, i work with computer vision using yolov8 for object detection, classification, and automated moderation, alongside cloud infrastructure with docker, kubernetes, aws, and microservice deployment.
+        </p>
+
+        <h2 class="section-title" data-react="line" data-quiet>stack</h2>
+        <div class="chip-group" data-quiet>
+          <span class="chip">python</span>
+          <span class="chip">java</span>
+          <span class="chip">js / ts</span>
+          <span class="chip">react / next.js</span>
+          <span class="chip">c++</span>
+          <span class="chip">flutter</span>
+          <span class="chip">sql / nosql</span>
+          <span class="chip">aws / azure</span>
+          <span class="chip">docker / kubernetes</span>
+        </div>
+
+        <p class="bio about-close" data-react="block" data-quiet>
+          im currently expanding into swift as well. if any of this aligns with what youre building, feel free to <a href="/" class="inline-link">get in touch</a>.
+        </p>
+
+        <footer class="footer" data-quiet>
+          <span>&copy; 2026 osiris88</span>
+        </footer>
+      </div>
+    </template>
   </main>
 
   <script src="geo/util.js"></script>

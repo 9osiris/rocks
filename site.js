@@ -163,7 +163,7 @@
 
   let reactive = [];
   function collectReactive() {
-    reactive = Array.from(document.querySelectorAll('[data-react]')).map((el) => ({ el, v: 0, shown: 0 }));
+    reactive = Array.from(document.querySelectorAll('.site-header [data-react], .column:not(.is-leaving) [data-react]')).map((el) => ({ el, v: 0, shown: 0 }));
   }
   collectReactive();
   if (!reduced) {
@@ -206,7 +206,7 @@
     requestAnimationFrame(updateQuiet);
   }
   function collectQuiet() {
-    quietEls = Array.from(document.querySelectorAll('[data-quiet]'));
+    quietEls = Array.from(document.querySelectorAll('.site-header [data-quiet], .column:not(.is-leaving) [data-quiet]'));
     if ('ResizeObserver' in window) {
       if (ro) ro.disconnect();
       ro = new ResizeObserver(queueQuiet);
@@ -253,74 +253,148 @@
     }).catch(() => {});
   });
 
-  /* ---------- seamless page swaps: the canvas never reloads, only the text changes ---------- */
+  /* ---------- zero-load instant view morph: both views live in memory, zero network requests ---------- */
 
-  const pageCache = new Map();
-  function fetchPage(path) {
-    if (!pageCache.has(path)) {
-      const p = fetch(path, { credentials: 'same-origin' })
-        .then((r) => { if (!r.ok) throw new Error('bad status'); return r.text(); })
-        .then((t) => new DOMParser().parseFromString(t, 'text/html'));
-      p.catch(() => pageCache.delete(path));
-      pageCache.set(path, p);
+  const META = {
+    home: {
+      path: '/',
+      title: 'osiris',
+      desc: 'personal site of osiris: software engineering, full stack web applications, and low level ai infrastructure.',
+      canon: 'https://osiris.rocks/',
+      navText: 'about',
+      navHref: '/about',
+      aboutShell: false
+    },
+    about: {
+      path: '/about',
+      title: 'about · osiris',
+      desc: 'autonomous agents, retrieval systems, computer vision, and ai infrastructure by osiris.',
+      canon: 'https://osiris.rocks/about',
+      navText: 'back home',
+      navHref: '/',
+      aboutShell: true
     }
-    return pageCache.get(path);
+  };
+
+  function routeOf(pathname) {
+    const clean = (pathname || '/').replace(/\/+$/, '');
+    if (clean === '/about' || clean.endsWith('/about.html') || clean.endsWith('/about')) return 'about';
+    if (clean === '' || clean === '/' || clean.endsWith('/index.html')) return 'home';
+    return null;
   }
 
-  function otherPath() { return location.pathname.replace(/\/+$/, '') === '/about' ? '/' : '/about'; }
-  const warmOther = () => { fetchPage(otherPath()).catch(() => {}); };
-  if ('requestIdleCallback' in window) requestIdleCallback(warmOther, { timeout: 1500 }); else setTimeout(warmOther, 600);
+  const shell = document.getElementById('shell');
+  const nav = shell ? shell.querySelector('.nav-link') : null;
+  const views = {};
+  let activeKey = routeOf(location.pathname) || 'home';
 
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  let navigating = false;
+  const initialCol = shell ? shell.querySelector('.column') : null;
+  if (initialCol) {
+    const key = initialCol.getAttribute('data-view') || activeKey;
+    activeKey = key;
+    views[key] = initialCol;
+  }
 
-  async function swapTo(url, push, x, y) {
-    if (navigating) return;
-    navigating = true;
-    let doc;
-    try {
-      doc = await fetchPage(url.pathname);
-    } catch (err) {
-      navigating = false;
-      location.href = url.href;
-      return;
+  ['home', 'about'].forEach((k) => {
+    if (views[k]) return;
+    const tpl = document.getElementById('tpl-' + k);
+    if (tpl && tpl.content && tpl.content.firstElementChild) {
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      node.querySelectorAll('.name').forEach(setupName);
+      views[k] = node;
     }
-    const shell = document.getElementById('shell');
-    const col = shell.querySelector('.column');
-    const nav = shell.querySelector('.nav-link');
-    const newShell = doc.getElementById('shell');
-    const newCol = doc.querySelector('.column');
-    const newNav = doc.querySelector('.nav-link');
-    if (!newShell || !newCol || !newNav) { navigating = false; location.href = url.href; return; }
+  });
 
-    if (!reduced) {
-      Geo.Engine.pulse(x, y);
-      col.classList.add('swap-out');
-      nav.classList.add('swap-out');
-      await wait(240);
+  function resetColState(col) {
+    if (!col) return;
+    if (col._leaveTimer) { clearTimeout(col._leaveTimer); col._leaveTimer = 0; }
+    if (col._enterTimer) { clearTimeout(col._enterTimer); col._enterTimer = 0; }
+    col.classList.remove('is-leaving', 'is-entering');
+    col.style.cssText = '';
+    const kids = col.children;
+    for (let i = 0; i < kids.length; i++) kids[i].style.removeProperty('--stagger');
+  }
+
+  function switchView(targetKey, push, x, y) {
+    if (!targetKey || !views[targetKey] || !shell || !nav) return false;
+    if (targetKey === activeKey) return true;
+
+    const prevKey = activeKey;
+    const outCol = views[prevKey];
+    const inCol = views[targetKey];
+    const meta = META[targetKey];
+    const dir = targetKey === 'about' ? 1 : -1;
+    activeKey = targetKey;
+
+    resetColState(inCol);
+
+    if (!reduced && outCol && outCol.parentNode === shell) {
+      if (outCol._enterTimer) { clearTimeout(outCol._enterTimer); outCol._enterTimer = 0; }
+      outCol.classList.remove('is-entering');
+      const r = outCol.getBoundingClientRect();
+      const cs = window.getComputedStyle(outCol);
+      outCol.style.position = 'fixed';
+      outCol.style.top = r.top + 'px';
+      outCol.style.left = r.left + 'px';
+      outCol.style.width = r.width + 'px';
+      outCol.style.height = r.height + 'px';
+      outCol.style.maxWidth = 'none';
+      outCol.style.paddingTop = cs.paddingTop;
+      outCol.style.paddingBottom = cs.paddingBottom;
+      outCol.style.justifyContent = cs.justifyContent;
+      outCol.style.setProperty('--leave-y', (dir * -11) + 'px');
+      outCol.classList.add('is-leaving');
+      outCol._leaveTimer = setTimeout(() => {
+        outCol._leaveTimer = 0;
+        if (outCol.parentNode === shell && activeKey !== prevKey) shell.removeChild(outCol);
+        resetColState(outCol);
+      }, 250);
+    } else if (outCol && outCol.parentNode === shell) {
+      shell.removeChild(outCol);
+      resetColState(outCol);
     }
 
-    col.innerHTML = newCol.innerHTML;
-    shell.className = newShell.className;
-    nav.textContent = newNav.textContent;
-    nav.setAttribute('href', newNav.getAttribute('href'));
-    document.title = doc.title;
-    const d1 = document.querySelector('meta[name="description"]'), d2 = doc.querySelector('meta[name="description"]');
-    if (d1 && d2) d1.setAttribute('content', d2.getAttribute('content'));
-    const c1 = document.querySelector('link[rel="canonical"]'), c2 = doc.querySelector('link[rel="canonical"]');
-    if (c1 && c2) c1.setAttribute('href', c2.getAttribute('href'));
-    if (push) history.pushState({}, '', url.pathname);
+    shell.classList.toggle('about-shell', meta.aboutShell);
     window.scrollTo(0, 0);
 
-    col.querySelectorAll('.name').forEach(setupName);
+    if (!reduced) {
+      inCol.style.setProperty('--enter-y', (dir * 12) + 'px');
+      const kids = inCol.children;
+      for (let i = 0; i < kids.length; i++) kids[i].style.setProperty('--stagger', String(i));
+      inCol.classList.add('is-entering');
+      inCol._enterTimer = setTimeout(() => {
+        inCol._enterTimer = 0;
+        inCol.classList.remove('is-entering');
+        inCol.style.removeProperty('--enter-y');
+        for (let i = 0; i < kids.length; i++) kids[i].style.removeProperty('--stagger');
+      }, 760);
+    }
+
+    shell.appendChild(inCol);
+
+    nav.textContent = meta.navText;
+    nav.setAttribute('href', meta.navHref);
+    if (!reduced) {
+      nav.classList.remove('is-morphing');
+      nav.style.setProperty('--nav-y', (dir * 4) + 'px');
+      void nav.offsetWidth;
+      nav.classList.add('is-morphing');
+      Geo.Engine.glide(dir, x, y);
+    }
+
+    document.title = meta.title;
+    const d1 = document.querySelector('meta[name="description"]');
+    if (d1) d1.setAttribute('content', meta.desc);
+    const c1 = document.querySelector('link[rel="canonical"]');
+    if (c1) c1.setAttribute('href', meta.canon);
+    if (push && window.history && history.pushState) {
+      history.pushState({ view: targetKey }, '', meta.path);
+    }
+
     collectReactive();
     collectQuiet();
-    warmOther();
-
-    void col.offsetWidth;
-    col.classList.remove('swap-out');
-    nav.classList.remove('swap-out');
-    navigating = false;
+    requestAnimationFrame(queueQuiet);
+    return true;
   }
 
   document.addEventListener('click', (e) => {
@@ -329,16 +403,23 @@
     if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;
-    if (url.pathname === location.pathname) { if (url.hash) return; e.preventDefault(); return; }
-    if (!window.fetch || !window.history || !history.pushState) return;
+    const targetKey = routeOf(url.pathname);
+    if (!targetKey) return;
+    if (targetKey === activeKey) {
+      if (url.hash) return;
+      e.preventDefault();
+      if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      return;
+    }
     e.preventDefault();
     let x = e.clientX, y = e.clientY;
     if (!x && !y) { const r = a.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    swapTo(url, true, x, y);
+    switchView(targetKey, true, x, y);
   });
 
   window.addEventListener('popstate', () => {
-    swapTo(new URL(location.href), false, window.innerWidth / 2, window.innerHeight / 2);
+    const targetKey = routeOf(location.pathname);
+    if (targetKey) switchView(targetKey, false, window.innerWidth / 2, window.innerHeight / 2);
   });
 
   /* ---------- fibre keyboard easter egg ---------- */

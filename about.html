@@ -41,7 +41,7 @@
       <a class="nav-link" href="/" data-react="line" data-quiet>back home</a>
     </header>
 
-    <div class="column">
+    <div class="column about-column" data-view="about">
       <h1 class="hero-title about-title" data-react="line" data-quiet>about me.</h1>
 
       <p class="bio" data-react="block" data-quiet>
@@ -87,6 +87,53 @@
         <span>&copy; 2026 osiris88</span>
       </footer>
     </div>
+
+    <template id="tpl-home">
+      <div class="column" data-view="home">
+        <h1 class="hero-title" data-react="line" data-quiet>hello, im <span class="name">osiris</span>.</h1>
+
+        <p class="bio" data-react="block" data-quiet>
+          im a 15 year old software developer building full stack web applications and low level ai infrastructure, focused on fast, lightweight systems engineered for reliability and low latency.
+        </p>
+
+        <p class="bio startup-bio" data-react="block" data-quiet>
+          in december 2025 i founded layered innovation (layrd inno.), where im developing fibre intelligence, a custom ai model line and multistep reasoning engine scheduled for public release next year.
+        </p>
+
+        <p class="bio about-teaser" data-react="block" data-quiet>
+          more on my work across autonomous agents, retrieval systems, computer vision, and infrastructure is on the <a href="/about" class="inline-link">about page</a>.
+        </p>
+
+        <p class="stack" data-quiet>python · java · react · javascript · html · c++ · lua · luau · next.js</p>
+
+        <h2 class="section-title" data-react="line" data-quiet>contact &amp; socials</h2>
+        <ul class="socials" data-quiet>
+          <li>
+            <button type="button" class="social-link" id="discord-card">
+              <span class="k">Discord</span>
+              <span class="v">@osirisplus</span>
+              <span class="copy-badge" id="discord-copy-badge"><span id="discord-copy-text">copy</span></span>
+            </button>
+          </li>
+          <li>
+            <a href="https://t.me/therealosiris" target="_blank" rel="noopener noreferrer" class="social-link">
+              <span class="k">Telegram</span>
+              <span class="v">@therealosiris</span>
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/9osiris" target="_blank" rel="noopener noreferrer" class="social-link">
+              <span class="k">GitHub</span>
+              <span class="v">@9osiris</span>
+            </a>
+          </li>
+        </ul>
+
+        <footer class="footer" data-quiet>
+          <span>&copy; 2026 osiris88</span>
+        </footer>
+      </div>
+    </template>
   </main>
 
   <script src="geo/util.js"></script>
