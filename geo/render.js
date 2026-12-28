@@ -23,6 +23,7 @@
 
     build(mesh, st) {
       const p = new Path2D();
+      const hv = new Path2D();
       const dots = new Path2D();
       const oy = st.oy;
       const edges = mesh.edges;
@@ -35,15 +36,16 @@
         if (mx < x0 - 90 || mx > x1 + 90 || my < y0 - 90 || my > y1 + 90) continue;
 
         const g = e.grow;
+        const q = e.heat > 0.42 ? hv : p;
         if (g < 0.999) {
           const t = g * g * (3 - 2 * g);
-          p.moveTo(a.x, a.y);
-          p.lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+          q.moveTo(a.x, a.y);
+          q.lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
         } else {
-          p.moveTo(a.x, a.y);
+          q.moveTo(a.x, a.y);
           const bx = e.bx, by = e.by;
-          if (bx * bx + by * by > 0.5) p.quadraticCurveTo(mx + bx, my + by, b.x, b.y);
-          else p.lineTo(b.x, b.y);
+          if (bx * bx + by * by > 0.5) q.quadraticCurveTo(mx + bx, my + by, b.x, b.y);
+          else q.lineTo(b.x, b.y);
         }
       }
 
@@ -59,6 +61,7 @@
       }
 
       this.path = p;
+      this.heavy = hv;
       this.dots = dots;
       this.st = st;
     }
@@ -67,24 +70,28 @@
       const alpha = Math.min(1, mult * this.st.appear);
       if (alpha <= 0.002) return;
       const color = alpha >= 0.999 ? ('rgb(' + rgb + ')') : ('rgba(' + rgb + ',' + alpha.toFixed(3) + ')');
-      ctx.lineWidth = 1.0 * widthMul;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = color;
+      ctx.lineWidth = 1.0 * widthMul;
       ctx.stroke(this.path);
+      ctx.lineWidth = 1.9 * widthMul;
+      ctx.stroke(this.heavy);
       ctx.fillStyle = color;
       ctx.fill(this.dots);
     }
 
-    frame(mesh, st, sand, time) {
+    frame(mesh, st, sand, time, layers) {
       const ctx = this.ctx;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, this.w, this.h);
       this.build(mesh, st);
+      const extra = layers || [];
 
       ctx.save();
       ctx.translate(0, -st.oy);
       this.strokeLayer(ctx, '0,0,0', 1, 1);
+      for (let i = 0; i < extra.length; i++) extra[i].draw(ctx, '0,0,0', 1, st);
       ctx.restore();
 
       if (sand && sand.active) {
@@ -93,6 +100,7 @@
         sand.drawLit(ctx, (ectx) => {
           ectx.translate(0, -st.oy);
           self.strokeLayer(ectx, '245,245,245', 0.95, 1);
+          for (let i = 0; i < extra.length; i++) extra[i].draw(ectx, '245,245,245', 0.95, st);
         });
         sand.drawParticles(ctx, time);
       }

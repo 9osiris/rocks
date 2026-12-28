@@ -142,7 +142,10 @@ a { color: inherit; text-decoration: none; }
   flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  align-self: center;
   justify-content: center;
+  text-align: center;
   width: 100%;
   max-width: 600px;
   padding: 72px 0 40px;
@@ -151,7 +154,7 @@ a { color: inherit; text-decoration: none; }
 .about-shell .column {
   justify-content: flex-start;
   padding-top: clamp(56px, 12vh, 120px);
-  max-width: 640px;
+  max-width: 660px;
 }
 
 .hero-title {
@@ -175,7 +178,7 @@ a { color: inherit; text-decoration: none; }
 
 .about-title { margin-bottom: 34px; }
 
-.about-shell .bio { max-width: 100%; }
+.about-shell .bio { max-width: 100%; text-align: center; }
 
 .about-close { margin-top: 40px; }
 
@@ -214,6 +217,7 @@ a { color: inherit; text-decoration: none; }
 .chip-group {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 0;
   font-family: var(--sans);
   font-size: 0.88rem;

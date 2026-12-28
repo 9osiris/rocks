@@ -14,7 +14,8 @@
     ready: false
   };
 
-  let canvas, renderer, mesh, evolver, rng, sand, cursor;
+  let canvas, renderer, mesh, evolver, rng, sand, cursor, facets, signals;
+  let scan = null, scanClock = 4, rippleCount = 0;
   let env, w = 0, h = 0, dpr = 1, L = 56, margin = 100;
   let meshW = 0, meshH = 0;
   let foci = [];
@@ -101,6 +102,7 @@
       }
     }
     for (let i = 0; i < Engine.listeners.length; i++) Engine.listeners[i](type, x, y - oy);
+    if (signals && (type === 'split' || type === 'bridge') && Math.random() < 0.3) signals.burst(x, y, 2);
   }
 
   function build() {
@@ -132,6 +134,10 @@
     env.activity = 1;
     for (const k in mesh.counters) mesh.counters[k] = 0;
     mesh.onEvent = emitTopo;
+    facets = new Geo.Facets(mesh, rng, coarse, L);
+    signals = new Geo.Signals(mesh, rng, coarse, L);
+    scan = null;
+    scanClock = 3.5 + rng() * 3;
     if (!reduced) spawnFocus();
     Engine.mesh = mesh;
   }
@@ -254,10 +260,61 @@
 
     Geo.Physics.advance(mesh, dt, env);
     evolver.update(dt, env);
+
+    const layerEnv = { w, h, oy, quiet: Engine.quiet, dens: densAt, cursor };
+    facets.update(dt, layerEnv);
+    if (!reduced) {
+      signals.update(dt, layerEnv);
+      if (cursor.ripples.length > rippleCount && cursor.presence > 0.3) signals.burst(cursor.x, cursor.y, 2);
+      rippleCount = cursor.ripples.length;
+      updateScan(dt);
+    }
+  }
+
+  // a wide band sweeps across the mesh now and then: lines thicken as it
+  // passes and signals are released along its front
+  function updateScan(dt) {
+    if (quality < 1) return;
+    if (!scan) {
+      scanClock -= dt;
+      if (scanClock > 0) return;
+      const ang = rng() * Math.PI * 2;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      let lo = 1e9, hi = -1e9;
+      const corners = [[0, oy], [w, oy], [0, h + oy], [w, h + oy]];
+      for (const c of corners) {
+        const s = c[0] * dx + c[1] * dy;
+        if (s < lo) lo = s;
+        if (s > hi) hi = s;
+      }
+      scan = { dx, dy, pos: lo - 140, end: hi + 140, speed: 330, band: 120 };
+      return;
+    }
+    scan.pos += scan.speed * dt;
+    const { dx, dy, pos, band } = scan;
+    const edges = mesh.edges;
+    for (let i = 0; i < edges.length; i++) {
+      const e = edges[i];
+      const d = ((e.a.x + e.b.x) * 0.5) * dx + ((e.a.y + e.b.y) * 0.5) * dy - pos;
+      if (d > -band && d < band * 0.25) {
+        const hv = 0.9 * (1 - Math.abs(d + band * 0.375) / (band * 0.625));
+        if (hv > e.heat) e.heat = hv;
+      }
+    }
+    const verts = mesh.verts;
+    for (let i = 0; i < verts.length; i++) {
+      const v = verts[i];
+      const d = v.x * dx + v.y * dy - pos;
+      if (d > -band * 0.5 && d < band * 0.1) {
+        if (v.heat < 0.7) v.heat = 0.7;
+        if (rng() < 0.012) signals.launch(v, true);
+      }
+    }
+    if (scan.pos > scan.end) { scan = null; scanClock = 14 + rng() * 18; }
   }
 
   function draw(now, instant) {
-    renderer.frame(mesh, { appear, quiet: toWorldQuiet(), oy, instant: !!instant }, sand, now / 1000);
+    renderer.frame(mesh, { appear, quiet: toWorldQuiet(), oy, instant: !!instant }, sand, now / 1000, [facets, signals]);
   }
 
   function toWorldQuiet() { return Engine.quiet; }
@@ -365,6 +422,7 @@
         sand.trigger(x, wy, false);
         cursor.ripple(x, y + oy, 0.6);
         pushEvent('sand', x, y);
+        signals.burst(x, y + oy, 5);
       }
     } else if (sand.state === 'settled') {
       if (reduced) { clearTimeout(sandTimer); sand.release(true); renderStatic(); }
@@ -399,8 +457,13 @@
     bindEvents();
     ready = true;
     Engine.ready = true;
-    Engine.debug = { get mesh() { return mesh; }, sand, cursor, get env() { return env; }, get quality() { return quality; }, get foci() { return foci; }, get appear() { return appear; } };
-    if (reduced) { appear = 1; renderStatic(); return; }
+    Engine.debug = { get mesh() { return mesh; }, get facets() { return facets; }, get signals() { return signals; }, get scan() { return scan; }, sand, cursor, get env() { return env; }, get quality() { return quality; }, get foci() { return foci; }, get appear() { return appear; } };
+    if (reduced) {
+      appear = 1;
+      facets.snapshot({ w, h, oy, quiet: Engine.quiet, dens: densAt, cursor: null });
+      renderStatic();
+      return;
+    }
     applyEntrance();
     loop(true);
   };

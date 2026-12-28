@@ -262,7 +262,7 @@
               area += p.x * q.y - q.x * p.y;
             }
             const uniq = new Set(loop).size === loop.length;
-            faces.push({ n: loop.length, area: area * 0.5, simple: uniq });
+            faces.push({ n: loop.length, area: area * 0.5, simple: uniq, loop });
           }
         }
       }
